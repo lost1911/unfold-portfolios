@@ -1,0 +1,63 @@
+name: Extract portfolio pages
+
+on:
+  push:
+    paths:
+      - '*.html.zip'
+      - '.github/workflows/extract-portfolios.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract original HTML files without modifying their contents
+        shell: bash
+        run: |
+          set -euo pipefail
+          extract_one() {
+            archive="$1"
+            target="$2"
+            entry="$(unzip -Z1 "$archive" | grep -Ei '\.html?$' | head -n 1)"
+            if [ -z "$entry" ]; then
+              echo "No HTML file found in $archive" >&2
+              exit 1
+            fi
+            unzip -p "$archive" "$entry" > "$target"
+            test -s "$target"
+          }
+          extract_one "Portfólio inglês USD.html.zip" "us-canada.html"
+          extract_one "Portfólio inglês euro.html.zip" "europe.html"
+          extract_one "Portfólio português euro.html.zip" "portugal.html"
+          cat > index.html <<'EOF'
+          <!doctype html>
+          <html lang="en">
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <meta name="theme-color" content="#171612">
+            <title>UNFOLD — Portfolios</title>
+            <style>
+              *{box-sizing:border-box}body{margin:0;min-height:100vh;background:#171612;color:#f2eee5;font-family:Arial,sans-serif;display:grid;place-items:center;padding:28px}
+              main{width:min(760px,100%);padding:clamp(28px,6vw,64px);border:1px solid #625d50;background:linear-gradient(145deg,#24221d,#191814)}
+              .eyebrow{letter-spacing:.28em;text-transform:uppercase;font-size:11px;color:#c8bda7}h1{font-family:Georgia,serif;font-weight:400;font-size:clamp(42px,8vw,76px);line-height:.95;margin:22px 0}p{color:#c8c1b4;line-height:1.6}
+              nav{display:grid;gap:12px;margin-top:34px}a{display:flex;justify-content:space-between;gap:20px;padding:18px 0;border-top:1px solid #514c42;color:#f2eee5;text-decoration:none}a:hover{color:#d8c7a8}small{color:#b9ae9b}
+            </style>
+          </head>
+          <body><main><div class="eyebrow">UNFOLD · Creative &amp; Growth Studio</div><h1>Reveal your<br>potential.</h1><p>Select the portfolio edition for your market.</p><nav>
+            <a href="./us-canada.html"><span>United States &amp; Canada</span><small>EN · USD ↗</small></a>
+            <a href="./europe.html"><span>Europe</span><small>EN · EUR ↗</small></a>
+            <a href="./portugal.html"><span>Portugal</span><small>PT · EUR ↗</small></a>
+          </nav></main></body></html>
+          EOF
+      - name: Commit extracted pages
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add us-canada.html europe.html portugal.html index.html
+          git commit -m "Extract original portfolio HTML pages" || echo "No changes to commit"
+          git push
