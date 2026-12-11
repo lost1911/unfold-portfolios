@@ -60,4 +60,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add us-canada.html europe.html portugal.html index.html
           git commit -m "Extract original portfolio HTML pages" || echo "No changes to commit"
+          git pull --rebase origin main
           git push
